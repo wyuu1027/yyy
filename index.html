@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SDGs 7.b.1 再生能源裝置容量管理系統</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#f3f6f4;--card:#fff;--ink:#17302b;--mute:#5c726d;--line:#d5e0dc;--main:#0f6b5c;--warn:#b4570a;--warnbg:#fff3e3;--bad:#a3281f;--badbg:#fdeceb}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1a18;--card:#172623;--ink:#e3efec;--mute:#9bb2ac;--line:#2b403b;--main:#4fc3ab;--warn:#f0a458;--warnbg:#33260f;--bad:#ff8a80;--badbg:#3a1a17}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+h1,h2,h3{margin:0;line-height:1.3}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--card)}
+header h1{font-size:18px}
+main{max-width:1200px;margin:0 auto;padding:20px;display:grid;grid-template-columns:340px 1fr;gap:20px}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px}
+.card+.card{margin-top:16px}
+h2{font-size:16px;margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
+input,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--main);outline-offset:1px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:inherit;cursor:pointer;border:0;border-radius:6px;padding:9px 14px;background:var(--main);color:#fff;font-weight:600}
+button.ghost{background:transparent;color:var(--main);border:1px solid var(--main)}
+button.full{width:100%;margin-top:14px}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.kpi div{border-left:3px solid var(--main);padding-left:12px}
+.kpi b{display:block;font-size:26px;line-height:1.2}
+.kpi span{font-size:13px;color:var(--mute)}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:700px){.charts,.kpi{grid-template-columns:1fr}}
+.cv{position:relative;height:250px}
+.wide{grid-column:1/-1}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+.scroll{overflow-x:auto}
+.alert{padding:8px 12px;border-radius:6px;margin-bottom:8px;font-size:14px}
+.alert.warn{background:var(--warnbg);color:var(--warn)}
+.alert.bad{background:var(--badbg);color:var(--bad)}
+.ok{color:var(--mute)}
+#login{max-width:340px;margin:12vh auto}
+.err{color:var(--bad);font-size:13px;min-height:20px;margin-top:8px}
+.hide{display:none}
+</style>
+</head>
+<body>
+
+<!-- 一、登入系統 -->
+<section id="login" class="card">
+  <h1>SDGs 7.b.1 管理系統</h1>
+  <p class="ok">再生能源裝置容量（人均瓦特）</p>
+  <label for="u">帳號</label><input id="u" value="admin" autocomplete="username">
+  <label for="p">密碼</label><input id="p" type="password" autocomplete="current-password">
+  <button class="full" id="btnLogin">登入</button>
+  <div class="err" id="loginErr"></div>
+  <p class="ok" style="font-size:12px">示範帳號：admin ／ 密碼：sdg7b1（正式使用請改接後端驗證）</p>
+</section>
+
+<div id="app" class="hide">
+<header>
+  <h1>SDGs 7.b.1 再生能源裝置容量管理系統</h1>
+  <div><button class="ghost" id="btnReport">下載管理報告</button> <button class="ghost" id="btnLogout">登出</button></div>
+</header>
+<main>
+  <aside>
+    <!-- 二、輸入能源容量與人口數 -->
+    <div class="card">
+      <h2>輸入資料</h2>
+      <div class="row">
+        <div><label for="region">地區</label><input id="region" placeholder="例：示範區"></div>
+        <div><label for="year">年份</label><input id="year" type="number" placeholder="2025"></div>
+      </div>
+      <label for="solar">太陽能（瓦）</label><input id="solar" type="number" min="0">
+      <label for="wind">風力（瓦）</label><input id="wind" type="number" min="0">
+      <label for="hydro">水力（瓦）</label><input id="hydro" type="number" min="0">
+      <label for="geo">地熱（瓦）</label><input id="geo" type="number" min="0">
+      <label for="bio">生質能（瓦）</label><input id="bio" type="number" min="0">
+      <label for="pop">人口數（人）</label><input id="pop" type="number" min="0">
+      <button class="full" id="btnAdd">儲存並計算</button>
+      <div class="err" id="formErr"></div>
+      <button class="ghost full" id="btnDemo" style="margin-top:6px">載入範例資料</button>
+    </div>
+  </aside>
+
+  <section>
+    <div class="card">
+      <h2>計算結果</h2>
+      <label for="sel" style="margin-top:0">選擇紀錄</label>
+      <select id="sel"></select>
+      <div class="kpi" style="margin-top:16px">
+        <div><b id="kTotal">–</b><span>總裝置容量（瓦）</span></div>
+        <div><b id="kPop">–</b><span>人口數（人）</span></div>
+        <div><b id="kPc">–</b><span>人均瓦特（瓦／人）</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>異常提醒</h2>
+      <div id="alerts"></div>
+    </div>
+
+    <!-- 圖表呈現 -->
+    <div class="card">
+      <h2>圖表呈現</h2>
+      <div class="charts">
+        <div><h3 style="font-size:14px">各能源容量（長條圖）</h3><div class="cv"><canvas id="cBar"></canvas></div></div>
+        <div><h3 style="font-size:14px">能源比例（圓餅圖）</h3><div class="cv"><canvas id="cPie"></canvas></div></div>
+        <div class="wide"><h3 style="font-size:14px">歷年人均瓦特（折線圖）</h3><div class="cv"><canvas id="cLine"></canvas></div></div>
+      </div>
+    </div>
+
+    <!-- 歷年比較 -->
+    <div class="card">
+      <h2>歷年與地區比較</h2>
+      <div class="scroll"><table id="tbl"></table></div>
+    </div>
+  </section>
+</main>
+</div>
+
+<script>
+const SRC = [['solar','太陽能'],['wind','風力'],['hydro','水力'],['geo','地熱'],['bio','生質能']];
+const COLORS = ['#e0a81f','#3b8fd1','#1f9d8a','#c4562d','#7a8f3a'];
+const LIMITS = {perCapita:5000, popJump:0.2, pcJump:0.5};   // 異常檢查門檻，可自行調整
+const $ = id => document.getElementById(id);
+const fmt = n => n==null || isNaN(n) ? '–' : Number(n).toLocaleString('zh-TW',{maximumFractionDigits:2});
+let db = [], charts = {};
+
+/* ---------- 資料儲存（localStorage 失敗時退回記憶體） ---------- */
+function load(){ try{ db = JSON.parse(localStorage.getItem('sdg7b1')||'[]'); }catch(e){ db=[]; } }
+function save(){ try{ localStorage.setItem('sdg7b1', JSON.stringify(db)); }catch(e){} }
+
+/* ---------- 自動計算：人均瓦特 = 再生能源總裝置容量 ÷ 總人口數 ---------- */
+const total = r => SRC.reduce((s,[k])=>s+(r[k]||0),0);
+const perCap = r => r.pop>0 ? total(r)/r.pop : null;
+
+/* ---------- 異常提醒 ---------- */
+function check(){
+  const out = [];
+  db.forEach(r=>{
+    const tag = `${r.region} ${r.year}`;
+    const miss = SRC.filter(([k])=>r[k]==null).map(([,n])=>n);
+    if(r.pop==null) out.push(['bad',`${tag}：缺少人口數，無法計算人均瓦特`]);
+    else if(r.pop<=0) out.push(['bad',`${tag}：人口數必須大於 0`]);
+    if(miss.length) out.push(['warn',`${tag}：${miss.join('、')} 資料缺漏（計算時以 0 處理）`]);
+    SRC.forEach(([k,n])=>{ if(r[k]<0) out.push(['bad',`${tag}：${n} 容量為負值`]); });
+    if(total(r)===0 && !miss.length) out.push(['warn',`${tag}：總裝置容量為 0，請確認資料`]);
+    const pc = perCap(r);
+    if(pc!=null && pc>LIMITS.perCapita) out.push(['warn',`${tag}：人均 ${fmt(pc)} 瓦，數值偏高`]);
+    const prev = db.filter(x=>x.region===r.region && x.year<r.year).sort((a,b)=>b.year-a.year)[0];
+    if(prev){
+      const pp = perCap(prev);
+      if(pc!=null && pp>0 && Math.abs(pc-pp)/pp>LIMITS.pcJump)
+        out.push(['warn',`${tag}：人均瓦特較 ${prev.year} 年變動 ${((pc-pp)/pp*100).toFixed(0)}%，請確認`]);
+      if(r.pop>0 && prev.pop>0 && Math.abs(r.pop-prev.pop)/prev.pop>LIMITS.popJump)
+        out.push(['warn',`${tag}：人口數較 ${prev.year} 年變動超過 ${LIMITS.popJump*100}%，請確認統計資料`]);
+    }
+  });
+  const dup = {};
+  db.forEach(r=>{ const k=r.region+'|'+r.year; dup[k]=(dup[k]||0)+1; });
+  Object.entries(dup).filter(([,c])=>c>1).forEach(([k])=>out.push(['bad',`${k.replace('|',' ')}：同地區同年度有重複資料`]));
+  return out;
+}
+
+/* ---------- 畫面 ---------- */
+function render(keep){
+  db.sort((a,b)=>a.region.localeCompare(b.region)||a.year-b.year);
+  const sel = $('sel'), cur = keep ?? sel.value;
+  sel.innerHTML = db.map((r,i)=>`<option value="${i}">${esc(r.region)}　${r.year} 年</option>`).join('');
+  if(cur!=='' && db[cur]) sel.value = cur;
+  const r = db[sel.value];
+  $('kTotal').textContent = r ? fmt(total(r)) : '–';
+  $('kPop').textContent   = r ? fmt(r.pop) : '–';
+  $('kPc').textContent    = r ? fmt(perCap(r)) : '–';
+
+  const al = check();
+  $('alerts').innerHTML = al.length
+    ? al.map(([t,m])=>`<div class="alert ${t}">${esc(m)}</div>`).join('')
+    : '<div class="ok">目前未發現資料缺漏或異常。</div>';
+
+  drawCharts(r);
+  drawTable();
+}
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function mk(id,cfg){ if(charts[id]) charts[id].destroy(); charts[id]=new Chart($(id),cfg); }
+function drawCharts(r){
+  const labels = SRC.map(s=>s[1]), vals = r ? SRC.map(([k])=>r[k]||0) : [];
+  const base = {responsive:true, maintainAspectRatio:false};
+  mk('cBar',{type:'bar',data:{labels,datasets:[{data:vals,backgroundColor:COLORS}]},
+    options:{...base,plugins:{legend:{display:false}}}});
+  mk('cPie',{type:'pie',data:{labels,datasets:[{data:vals,backgroundColor:COLORS}]},
+    options:{...base,plugins:{tooltip:{callbacks:{label:c=>{
+      const t=vals.reduce((a,b)=>a+b,0); return `${c.label}：${fmt(c.raw)} 瓦（${t?(c.raw/t*100).toFixed(1):0}%）`;}}}}}});
+  const years = [...new Set(db.map(x=>x.year))].sort((a,b)=>a-b);
+  const regions = [...new Set(db.map(x=>x.region))];
+  mk('cLine',{type:'line',data:{labels:years,datasets:regions.map((rg,i)=>({
+      label:rg, borderColor:COLORS[i%5], backgroundColor:COLORS[i%5], tension:.25, spanGaps:true,
+      data:years.map(y=>{const d=db.find(x=>x.region===rg&&x.year===y); return d?perCap(d):null;})}))},
+    options:{...base,scales:{y:{title:{display:true,text:'瓦／人'}}}}});
+}
+
+function drawTable(){
+  const head = `<tr><th>地區</th><th>年份</th>${SRC.map(s=>`<th>${s[1]}</th>`).join('')}<th>總容量</th><th>人口</th><th>瓦／人</th><th>較前期</th></tr>`;
+  const rows = db.map(r=>{
+    const prev = db.filter(x=>x.region===r.region && x.year<r.year).sort((a,b)=>b.year-a.year)[0];
+    const pc = perCap(r), pp = prev && perCap(prev);
+    const diff = pc!=null && pp ? ((pc-pp)/pp*100).toFixed(1)+'%' : '–';
+    return `<tr><td>${esc(r.region)}</td><td>${r.year}</td>${SRC.map(([k])=>`<td>${fmt(r[k])}</td>`).join('')}
+      <td>${fmt(total(r))}</td><td>${fmt(r.pop)}</td><td><b>${fmt(pc)}</b></td><td>${diff}</td></tr>`;
+  }).join('');
+  $('tbl').innerHTML = db.length ? head+rows : '<tr><td>尚無資料，請在左側輸入，或載入範例資料。</td></tr>';
+}
+
+/* ---------- 新增資料 ---------- */
+const num = id => $(id).value.trim()==='' ? null : Number($(id).value);
+$('btnAdd').onclick = ()=>{
+  const region = $('region').value.trim(), year = num('year');
+  if(!region || !year){ $('formErr').textContent='請填寫地區與年份。'; return; }
+  const rec = {region, year, pop:num('pop')};
+  SRC.forEach(([k])=>rec[k]=num(k));
+  const i = db.findIndex(x=>x.region===region && x.year===year);
+  if(i>=0) db[i]=rec; else db.push(rec);       // 同地區同年度視為更新
+  $('formErr').textContent='';
+  save(); render(); 
+  $('sel').value = db.findIndex(x=>x.region===region && x.year===year); render($('sel').value);
+};
+$('btnDemo').onclick = ()=>{
+  db = [
+    {region:'示範區',year:2023,solar:480000,wind:150000,hydro:150000,geo:0,bio:40000,pop:98000},
+    {region:'示範區',year:2024,solar:540000,wind:180000,hydro:150000,geo:0,bio:45000,pop:99000},
+    {region:'示範區',year:2025,solar:600000,wind:200000,hydro:150000,geo:0,bio:50000,pop:100000}, // 1,000,000 ÷ 100,000 = 10 瓦/人
+    {region:'B 區',year:2024,solar:300000,wind:50000,hydro:0,geo:20000,bio:10000,pop:60000},
+    {region:'B 區',year:2025,solar:900000,wind:50000,hydro:0,geo:20000,bio:10000,pop:null}
+  ];
+  save(); render(2);
+};
+
+/* ---------- 下載管理報告（CSV，含 BOM 以便 Excel 正確顯示中文） ---------- */
+$('btnReport').onclick = ()=>{
+  const q = v => `"${String(v??'').replace(/"/g,'""')}"`;
+  const lines = [['地區','年份',...SRC.map(s=>s[1]+'(瓦)'),'總裝置容量(瓦)','人口數','人均瓦特',...SRC.map(s=>s[1]+'佔比')].map(q).join(',')];
+  db.forEach(r=>{ const t=total(r);
+    lines.push([r.region,r.year,...SRC.map(([k])=>r[k]),t,r.pop,perCap(r)?.toFixed(2),
+      ...SRC.map(([k])=>t?((r[k]||0)/t*100).toFixed(1)+'%':'')].map(q).join(',')); });
+  lines.push('', q('異常提醒'));
+  const al = check();
+  (al.length?al:[['', '無']]).forEach(([,m])=>lines.push(q(m)));
+  const blob = new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `SDG7b1_管理報告_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click(); URL.revokeObjectURL(a.href);
+};
+
+/* ---------- 登入／登出 ---------- */
+$('btnLogin').onclick = ()=>{
+  if($('u').value==='admin' && $('p').value==='sdg7b1'){
+    $('login').classList.add('hide'); $('app').classList.remove('hide'); load(); render('0');
+  } else $('loginErr').textContent='帳號或密碼錯誤，請重新輸入。';
+};
+$('p').addEventListener('keydown',e=>{ if(e.key==='Enter') $('btnLogin').click(); });
+$('btnLogout').onclick = ()=>{ $('app').classList.add('hide'); $('login').classList.remove('hide'); $('p').value=''; };
+$('sel').onchange = ()=>render($('sel').value);
+</script>
+</body>
+</html>
